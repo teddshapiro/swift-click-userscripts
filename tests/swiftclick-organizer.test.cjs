@@ -17,6 +17,19 @@ vm.runInNewContext(script, {
 
 const origin = 'https://chatgpt.com';
 
+function assertOnlySiteSyncUsesNetwork(){
+  const start=script.indexOf('  async function syncPendingToMobileSite() {');
+  const end=script.indexOf('  // Node regression tests opt in to helpers',start);
+  assert.ok(start>0 && end>start,'A distinct Site-only sync function must exist');
+  const networkScope=script.slice(start,end);
+  const otherCode=script.slice(0,start)+script.slice(end);
+  assert.match(networkScope,/await fetch\('\/api\/organizer\/snapshot'/);
+  assert.match(networkScope,/if\(location\.origin!==MOBILE_SITE_ORIGIN \|\| location\.pathname!=='\/sync'\)return/);
+  assert.doesNotMatch(otherCode,/(?:fetch\s*\(|XMLHttpRequest|GM_xmlhttpRequest)/);
+  assert.doesNotMatch(networkScope,/(?:XMLHttpRequest|GM_xmlhttpRequest)/);
+}
+
+
 test('alpha.50 project bookmark uses ID-linked project title, never generic ChatGPT heading', () => {
   const choose=hooks.chooseCurrentProjectIntakeName;
   const fallback=hooks.projectNameFromBrowserTitle;
@@ -149,7 +162,9 @@ test('alpha.52 sync is user-initiated, private and cannot execute Organizer UI o
   assert.match(script,/GM_registerMenuCommand\('Sync to Mobile', startMobileSync\)/);
   assert.match(script,/button\('Sync to Mobile','action',startMobileSync\)/);
   assert.match(script,/GM_setValue\(MOBILE_SITE_PENDING_KEY,pending\)/);
-  assert.match(script,/window\.open\(MOBILE_SITE_SYNC_URL,'_blank','noopener'\)/);
+  assert.match(script,/link\.href=MOBILE_SITE_SYNC_URL/);
+  assert.match(script,/link\.target='_blank'/);
+  assert.match(script,/link\.rel='noopener noreferrer'/);
   assert.match(script,/const response=await fetch\('\/api\/organizer\/snapshot'/);
   assert.match(script,/credentials:'same-origin'/);
   assert.match(script,/headers:\{'Content-Type':'application\/json'\}/);
@@ -158,7 +173,7 @@ test('alpha.52 sync is user-initiated, private and cannot execute Organizer UI o
   assert.match(script,/latest\.token===pending\.token/);
   assert.match(script,/GM_setValue\(MOBILE_SITE_PENDING_KEY,null\)/);
   assert.match(script,/siteSyncStatus\('Synced',true\)/);
-  assert.doesNotMatch(script,/postMessage|GM_xmlhttpRequest/);
+  assert.doesNotMatch(script,/\b(?:window\.)?postMessage\s*\(|GM_xmlhttpRequest/);
   assert.doesNotMatch(script,/URLSearchParams\(pending|location\.hash\s*=.*snapshot/);
 });
 test('home auto-open gate excludes deep links', () => {
@@ -695,7 +710,7 @@ test('Prompt Builder UI is browser-local, editable, explicit-copy and never auto
   assert.match(script,/promptMissingFields\(active,promptValues\)/);
   assert.match(script,/if \(activeTab === 'prompts' && tab\.id !== 'prompts'\) clearPromptDraft\(\)/);
   assert.doesNotMatch(script,/\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
-  assert.doesNotMatch(script,/(?:fetch\s*\(|XMLHttpRequest|GM_xmlhttpRequest)/);
+  assertOnlySiteSyncUsesNetwork();
 });
 
 test('Quick Links start with YouTube and Google Drive only for uninitialized storage', () => {
@@ -1997,7 +2012,7 @@ test('Ko-fi footer support is optional, local-first, and links only on deliberat
   assert.match(script,/if\(supportBackdrop\) \{\s+closeSupportPopup\(\)/);
   assert.match(script,/if\(event\.target===backdropNode\)closeSupportPopup\(\)/);
   assert.doesNotMatch(script,/GM_setValue\(.*(?:donation|support)/);
-  assert.doesNotMatch(script,/(?:fetch\s*\(|XMLHttpRequest|GM_xmlhttpRequest)/);
+  assertOnlySiteSyncUsesNetwork();
   assert.doesNotMatch(script,/\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
 });
 
@@ -2024,7 +2039,7 @@ test('Reminder respects privacy: no transcript extraction, message text, network
   assert.match(script,/window\.sessionStorage\.removeItem\(CONTINUITY_TAB_KEY\)/);
   assert.doesNotMatch(script,/data-message-author-role|\.textContent\s*=\s*.*querySelector\(/);
   assert.doesNotMatch(script,/\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
-  assert.doesNotMatch(script,/(?:fetch\s*\(|XMLHttpRequest|GM_xmlhttpRequest)/);
+  assertOnlySiteSyncUsesNetwork();
   assert.doesNotMatch(script,/document\.querySelectorAll\('.*(?:message|conversation)/);
 });
 
@@ -2144,7 +2159,7 @@ test('AI profile UI is opt-in: third choice, manual copy, paste, preview and sav
   assert.match(script,/closeAIProfileImportDialog\(\)/);
   assert.match(script,/if\(aiProfileImportDialog\) \{/);
   assert.doesNotMatch(script,/\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
-  assert.doesNotMatch(script,/(?:fetch\s*\(|XMLHttpRequest|GM_xmlhttpRequest)/);
+  assertOnlySiteSyncUsesNetwork();
 });
 
 test('AI importer is not a cross-chat scraper or hidden memory API',()=>{
@@ -2415,7 +2430,7 @@ test('Welcome can be manually reopened even with automatic popup Off, and modal 
 
 test('alpha.50 retains the final product identity in visible script metadata and UI',()=>{
   assert.match(script,/\/\/ @name\s+AI Workspace Organizer by SwiftClick/);
-  assert.match(script,/\/\/ @version\s+0\.1\.0-alpha\.51/);
+  assert.match(script,/\/\/ @version\s+0\.1\.0-alpha\.52/);
   assert.match(script,/brand\.appendChild\(el\('div', 'brand', '▦  AI Workspace Organizer'\)\)/);
   assert.match(script,/by SwiftClick · A personal front door to ChatGPT/);
   assert.match(script,/launcherButton\.title = 'AI Workspace Organizer'/);

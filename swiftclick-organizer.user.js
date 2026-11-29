@@ -5929,11 +5929,16 @@
       window.alert('Could not store the pending mobile sync locally.');
       return;
     }
-    const tab=window.open(MOBILE_SITE_SYNC_URL,'_blank','noopener');
-    if(!tab){
-      window.alert('Your browser blocked the Site tab. Open '+MOBILE_SITE_SYNC_URL+
-        ' manually; the pending sync has been preserved.');
-    }
+    // A rel=noopener window.open() result may be null even when successful.
+    // An explicit link avoids a false popup-block warning and keeps the Site
+    // isolated from the ChatGPT window.
+    const link=document.createElement('a');
+    link.href=MOBILE_SITE_SYNC_URL;
+    link.target='_blank';
+    link.rel='noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   }
 
   function exportMobileSiteSnapshot() {

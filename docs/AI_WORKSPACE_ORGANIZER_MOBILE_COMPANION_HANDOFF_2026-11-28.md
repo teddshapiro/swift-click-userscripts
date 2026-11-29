@@ -126,3 +126,34 @@ The owner installed alpha.52 and completed a real end-to-end test of the private
 **Separate unresolved issue:** On iPhone, chat links appear to open the intended conversation, but project links reportedly open the ChatGPT native app without reliably navigating to the specified project. The user has not yet completed the planned Notes-versus-Safari-versus-Site link comparison. Keep this issue open; do not mark iOS project deep linking fixed based on successful snapshot synchronization. Follow-up should isolate iOS Universal Link/app routing, possibly preserve native chat links while opening project URLs in Safari if needed.
 
 **Development status:** alpha.52 Sync to Mobile accepted by owner in initial practical testing; public release, PR #6 merge and wider QA are separate decisions. Site privacy remains `Just me`.
+
+## November 29, 2026 — future Mobile Companion wizard and sync roadmap (owner-directed)
+
+The owner explicitly wants to return to and **productize the entire Mobile Companion creation workflow**, but is postponing implementation while testing project links on iPhone later on November 29. This note is a prioritized design backlog, not a request to implement or enable unattended syncing today.
+
+### Priority 1 — user-facing Mobile Companion setup wizard (not implemented)
+- Integrate a guided **Create / Set up Mobile Organizer** flow into the desktop Tampermonkey Organizer, suitable for ordinary end users without Cloudflare, a custom domain, GitHub or developer experience.
+- Guide the user through checking ChatGPT Sites eligibility, preparing a clean snapshot, creating an **OpenAI-hosted ChatGPT Site**, restricting sharing to **Just me** by default, and returning/configuring its Site URL for future synchronization. A generated Site-building prompt/package and install instructions are viable initial steps; do not claim direct Site creation API support until one is actually available.
+- Explain privacy implications of exporting titles and URLs, require explicit user approval for first upload, preserve the existing manual JSON export and Sync to Mobile functionality, and support iPhone Home Screen setup after the Site is created.
+- Crucial general-product constraint: the current alpha.52 Site origin is **hard-coded to the owner's personal Site**. Before distributing this wizard or synchronization to other users, design secure per-user Site URL/identity configuration and a permission boundary. Never send another user's snapshot to the owner's example Site. Validate destination host and exact API contract, and ensure success states are attributable to the user's own authenticated Site.
+
+### Priority 2 — optional automatic desktop → Site synchronization (not implemented)
+- Consider automatic syncing after a user **adds, removes, renames, recategorizes, reorders or otherwise edits** saved projects/chats, profile membership, categories/profiles or Quick Links. Only changes that affect the mobile snapshot should trigger synchronization.
+- Discuss opt-in vs opt-out, when to ask for permission, how to surface active/paused/failed/last-synced state, and whether to include a manual **Sync now** button as a fallback. Default to an explicit, user-controlled policy while designing.
+- Technical discovery needed: whether browser-origin constraints and the Site's authenticated session permit truly unattended uploads when Tampermonkey runs on ChatGPT. The current alpha.52 workflow **requires a Site tab** for a same-origin authenticated POST. Do not assume background sync is possible or safe without testing; a queued sync, debounced notifications, a background/hidden tab, or a different authorized API model may be alternatives. Avoid repeatedly opening tabs or silently transmitting private data.
+- Handle retries, sign-in expiry, stale concurrent snapshots, offline state, and multiple desktop tabs; preserve the server's rejection of invalid/stale data and the rule that success is confirmed only on HTTP 200 with `ok:true`. Be clear that a new snapshot may supersede pending updates.
+
+### Priority 3 — troubleshoot iOS project links (owner testing later today, November 29)
+- The owner will perform additional testing of project URLs on iPhone later on November 29, 2026. Chat deep linking appears to work but project links may launch the native ChatGPT app without selecting the requested project.
+- Compare tapping the exact project URL from Apple Notes, pasting it into Safari's address bar, and opening it from the private Organizer Site. Determine whether URL construction, ChatGPT iOS Universal Link routing, or Site navigation causes the failure. Do not prematurely rewrite project URLs or change already-working chat links.
+- Distinguish this navigation issue from synchronization; sync was **already user-confirmed working** in alpha.52.
+
+### Low priority — mobile → desktop changes
+- The owner is **not prioritizing** editing Organizer data on mobile or two-way synchronization. The mobile Site is principally a **read-only navigation companion**, and there is not yet an obvious experience for adding a ChatGPT conversation/project from the native ChatGPT mobile app into Organizer.
+- Revisit only if a compelling, practical mobile intake workflow is identified. If explored later, it will need conflict resolution, authentication, privacy, and clear source-of-truth rules. Do **not** expand initial wizard/sync scope to include this.
+
+### Decision boundaries and next session
+- Current proven capability: desktop alpha.52 **manual Sync to Mobile** → signed-in private ChatGPT Site v2. The owner positively verified a new chat appeared after syncing.
+- **No automatic synchronization, universal guided Site creation, or mobile editing has been built.**
+- User did **not** authorize changing the deployed Site, enabling unattended sync, or shipping to public `main` in this planning discussion. Draft PR #6 remains unmerged.
+- Resume with a wizard architecture/design pass first, then evaluate automatic sync feasibility and safety; keep iOS project-link troubleshooting independently actionable.

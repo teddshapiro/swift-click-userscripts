@@ -1,12 +1,13 @@
 // ==UserScript==
 // @name         AI Workspace Organizer by SwiftClick
 // @namespace    https://swiftclicktools.com/
-// @version      0.1.0-alpha.51
+// @version      0.1.0-alpha.52
 // @description  Organize ChatGPT projects, chats, and shortcuts with multiple local profiles.
 // @author       Swift Click / Tedd
 // @match        https://chatgpt.com/*
 // @match        https://www.chatgpt.com/*
 // @match        https://chat.openai.com/*
+// @match        https://my-organizer-by-swiftclick.ouroborus.chatgpt.site/sync*
 // @run-at       document-idle
 // @noframes
 // @grant        GM_getValue
@@ -18,6 +19,9 @@
   'use strict';
 
   const APP_ID = 'swiftclick-organizer-poc';
+  const MOBILE_SITE_ORIGIN = 'https://my-organizer-by-swiftclick.ouroborus.chatgpt.site';
+  const MOBILE_SITE_SYNC_URL = MOBILE_SITE_ORIGIN + '/sync';
+  const MOBILE_SITE_PENDING_KEY = APP_ID + '.mobileSitePending.v1';
   const MANUAL_PROJECTS_KEY = APP_ID + '.manualProjects.v1';
   const SAVED_CHATS_KEY = APP_ID + '.savedChats.v1';
   const PROFILES_V2_KEY = APP_ID + '.profiles.v2';
@@ -1111,6 +1115,88 @@
       defaultProfileId:state.defaultId,profiles,quickLinks};
   }
 
+  // Versioned handoff lives in this userscript's shared GM storage. Both
+  // matching origins run the SAME script, but /sync never boots Organizer UI.
+  // A snapshot is not shared via URL, query strings, page storage or postMessage.
+  function validPendingMobileSync(pending) {
+    const s=pending?.snapshot;
+    return Boolean(pending && pending.version===1 &&
+      typeof pending.token==='string' && /^[a-z0-9-]{8,100}$/.test(pending.token) &&
+      s && s.format==='swiftclick-mobile-site-snapshot' &&
+      s.schemaVersion===1 && Array.isArray(s.profiles) &&
+      Array.isArray(s.quickLinks) &&
+      Number.isFinite(Date.parse(s.generatedAt)) &&
+      s.generatedAt===pending.createdAt);
+  }
+
+  function mobileSyncResponseIsSuccess(response,body) {
+    return Boolean(response && response.status===200 && response.ok===true &&
+      body && body.ok===true);
+  }
+
+  function siteSyncStatus(message,success=false) {
+    let node=document.getElementById('organizer-sync-status');
+    // The Site v2 page supplies this ID. If its UI isn't mounted yet, use a
+    // small standalone status display so failures aren't invisible.
+    if(!node){
+      node=document.createElement('p');
+      node.id='organizer-sync-status';
+      node.setAttribute('role','status');
+      node.style.cssText='margin:1rem;padding:1rem;border-radius:12px;'+
+        'background:#1b3048;color:#edf5ff;font:600 16px system-ui,sans-serif;';
+      document.body.appendChild(node);
+    }
+    node.textContent=message;
+    node.dataset.synced=String(success);
+  }
+
+  async function syncPendingToMobileSite() {
+    if(location.origin!==MOBILE_SITE_ORIGIN || location.pathname!=='/sync')return;
+    let pending;
+    try{pending=GM_getValue(MOBILE_SITE_PENDING_KEY,null);}
+    catch(error){
+      siteSyncStatus('Could not read the pending Organizer sync. Check Tampermonkey permissions.');
+      return;
+    }
+    if(!pending){
+      siteSyncStatus('No pending Organizer sync. Start Sync to Mobile from ChatGPT.');
+      return;
+    }
+    if(!validPendingMobileSync(pending)){
+      siteSyncStatus('Pending sync data is invalid. Return to Organizer and start a new sync.');
+      return;
+    }
+    siteSyncStatus('Sending Organizer updates securely…');
+    try{
+      const response=await fetch('/api/organizer/snapshot',{
+        method:'POST',
+        credentials:'same-origin',
+        headers:{'Content-Type':'application/json'},
+        body:JSON.stringify(pending.snapshot),
+        cache:'no-store',
+        redirect:'follow'
+      });
+      let body=null;
+      try{body=await response.json();}catch(_){ /* login HTML or API error */ }
+      if(!mobileSyncResponseIsSuccess(response,body)){
+        siteSyncStatus(response.status===401 || response.status===403 ||
+          (response.status===200 && !body)
+          ?'Sign in to your private Site, then reload this /sync page to retry.'
+          :'Sync not confirmed ('+response.status+'). Your pending update is preserved. Reload to retry.');
+        return;
+      }
+      // Never clear an update submitted later by another Organizer tab.
+      const latest=GM_getValue(MOBILE_SITE_PENDING_KEY,null);
+      if(latest && latest.token===pending.token &&
+          latest.createdAt===pending.createdAt){
+        GM_setValue(MOBILE_SITE_PENDING_KEY,null);
+      }
+      siteSyncStatus('Synced',true);
+    }catch(error){
+      siteSyncStatus('Could not reach the Site. Your pending update is preserved. Reload to retry.');
+    }
+  }
+
   // Node regression tests opt in to helpers, bypassing browser initialization.
   if (typeof globalThis !== 'undefined' && globalThis.__SC_ORGANIZER_TEST_HOOKS__) {
     Object.assign(globalThis.__SC_ORGANIZER_TEST_HOOKS__, {
@@ -1123,6 +1209,7 @@
       formatCategoryItemCounts,
       normalizeCategoryId, itemInCategory, sanitizeProfileAssignments, sanitizeSavedChat,
       renameSavedShortcutModel,buildMobileSiteSnapshot,
+      validPendingMobileSync,mobileSyncResponseIsSuccess,
       cleanIntakeName, chooseProjectName, projectNameFromBrowserTitle, chooseCurrentProjectIntakeName,
       projectNameFromSidebarMarker,
       headerLauncherGeometry, projectIdFromMetadata, resolveMenuProjectKey, classifyMenuProject, sanitizeCategoryOrders,
@@ -1151,6 +1238,13 @@
       deleteCategoryModel, moveCategoryModel, deleteCategoryAssignments, dropAfterGridTarget, reorderKeys, mergeVisibleOrder, orderItems,
       categories: CATEGORIES.map((c) => c.id)
     });
+    return;
+  }
+
+  // The Site /sync page has no access to the ChatGPT Organizer DOM. Only
+  // the authenticated Site origin can submit the pending snapshot.
+  if(location.origin===MOBILE_SITE_ORIGIN){
+    if(location.pathname==='/sync')syncPendingToMobileSite();
     return;
   }
 
@@ -5239,6 +5333,21 @@
     startup.appendChild(startupDetails);
     root.appendChild(startup);
 
+    const mobile=el('section','settings-section');
+    const mobileSummary=el('div','settings-summary');
+    const mobileInfo=el('div','settings-summary-info');
+    mobileInfo.appendChild(el('h3','','Mobile Companion'));
+    mobileInfo.appendChild(el('p','settings-summary-description',
+      'Send the current profiles and saved links to your private My Organizer Site without republishing.'));
+    mobileSummary.appendChild(mobileInfo);
+    const mobileActions=el('div','settings-actions');
+    mobileActions.appendChild(button('Sync to Mobile','action',startMobileSync));
+    mobileSummary.appendChild(mobileActions);
+    mobile.appendChild(mobileSummary);
+    mobile.appendChild(el('p','hint',
+      'Opens the Site’s /sync page in a new tab. Only a confirmed upload clears the pending snapshot.'));
+    root.appendChild(mobile);
+
     const section=el('section','settings-section');
     const summary=el('div','settings-summary');
     const info=el('div','settings-summary-info');
@@ -5797,6 +5906,36 @@
     positionProjectMenuAction();
   }, 1000);
 
+  function startMobileSync() {
+    if(quickLinksLocked){
+      window.alert('Sync is unavailable while Quick Links storage needs recovery.');
+      return;
+    }
+    if(!window.confirm(
+      'Send your Organizer profiles, categories, saved ChatGPT links and Quick Links to your private My Organizer Site? The Site must be signed into the correct ChatGPT account.'))return;
+    const snapshot=buildMobileSiteSnapshot(profilesState,manualProjects,savedChats,
+      quickLinks,new Date().toISOString());
+    if(!snapshot)return;
+    const token=(typeof crypto!=='undefined' && crypto.randomUUID)
+      ?crypto.randomUUID():'sync-'+Date.now()+'-'+Math.random().toString(36).slice(2);
+    const pending={version:1,token,createdAt:snapshot.generatedAt,snapshot};
+    if(!validPendingMobileSync(pending)){
+      window.alert('Organizer could not prepare a valid mobile snapshot.');
+      return;
+    }
+    try{
+      GM_setValue(MOBILE_SITE_PENDING_KEY,pending);
+    }catch(error){
+      window.alert('Could not store the pending mobile sync locally.');
+      return;
+    }
+    const tab=window.open(MOBILE_SITE_SYNC_URL,'_blank','noopener');
+    if(!tab){
+      window.alert('Your browser blocked the Site tab. Open '+MOBILE_SITE_SYNC_URL+
+        ' manually; the pending sync has been preserved.');
+    }
+  }
+
   function exportMobileSiteSnapshot() {
     if(quickLinksLocked){
       window.alert('Mobile export is unavailable while Quick Links storage needs recovery.');
@@ -5819,6 +5958,7 @@
   if (typeof GM_registerMenuCommand === 'function') {
     GM_registerMenuCommand('Open AI Workspace Organizer', show);
     GM_registerMenuCommand('Export Mobile Site snapshot (JSON)', exportMobileSiteSnapshot);
+    GM_registerMenuCommand('Sync to Mobile', startMobileSync);
   }
 
   positionLauncher();

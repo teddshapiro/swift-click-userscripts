@@ -25,7 +25,7 @@ Each canonical file keeps a stable filename. Tampermonkey update metadata points
 
 - [Mobile Companion feature handoff (alpha.51 export + first-site design, Nov 28)](docs/AI_WORKSPACE_ORGANIZER_MOBILE_COMPANION_HANDOFF_2026-11-28.md)
 
-**AI Workspace Organizer** is in a separate development branch and is **not a canonical `main` release**. The current experimental build is `swiftclick-organizer.user.js`, **0.1.0-alpha.51** (opt-in Mobile Site snapshot export).
+**AI Workspace Organizer** is in a separate development branch and is **not a canonical `main` release**. The current experimental build is `swiftclick-organizer.user.js`, **0.1.0-alpha.52** (opt-in authenticated Sync to Mobile via ChatGPT Site).
 
 - [Current technical status and chronological PoC history](docs/SWIFTCLICK_ORGANIZER_POC.md)
 - [Alpha.34 development handoff (historical)](docs/SWIFTCLICK_ORGANIZER_HANDOFF_2026-11-14.md)
@@ -167,3 +167,9 @@ Do not publish partially tested development versions to the canonical file on `m
 ## Compatibility note
 
 `cielo-home-climate-snapshot.user.js` still contains a pre-existing large `innerHTML` rendering block. It was intentionally left unchanged during the initial GitHub migration to preserve behavior and should be treated as a future hardening/refactor item.
+
+## Alpha.52 — direct Mobile Companion synchronization (candidate, November 29, 2026)
+
+The owner's OpenAI-hosted **My Organizer by SwiftClick** Site was updated separately to version 2, exposing private `/sync` and `POST /api/organizer/snapshot` endpoints. The owner supplied that contract: schemaVersion 1, `generatedAt` ISO timestamp, and success only on HTTP 200 with JSON `ok:true`. Alpha.52 adds **Sync to Mobile** in Organizer Settings and the Tampermonkey menu. After user confirmation it creates a fresh snapshot with the existing builder, stores it under a dedicated pending GM key, and opens the private Site's `/sync` page in a new tab. The **same userscript** has a narrowly scoped `@match` for that route and performs the `fetch` **on the Site origin** using the signed-in session, not a cross-origin request from ChatGPT. No snapshot is included in the URL. The script exits early on the Site route; it doesn't render Organizer UI or scan the Site.
+
+Only a confirmed 200/`ok:true` clears the pending snapshot; authorization errors, login redirects, malformed responses and network errors preserve it for reload/retry. A per-sync token prevents clearing a newer pending update. An existing `#organizer-sync-status` is used for user-visible feedback. The manual JSON export remains unchanged. This work is in draft PR #6 and needs actual signed-in end-to-end testing with the owner's Site v2 before approval. The Site is private (`Just me`), and personal URLs are not committed to GitHub.

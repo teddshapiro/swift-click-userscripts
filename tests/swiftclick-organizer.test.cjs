@@ -127,6 +127,40 @@ test('alpha.51 mobile snapshot exports only profile memberships and local links'
   assert.doesNotMatch(script,/\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
 });
 
+test('alpha.52 Mobile Site sync only accepts valid pending snapshots',()=>{
+  const snapshot=hooks.buildMobileSiteSnapshot(
+    {activeId:'profile-a',defaultId:'profile-a',profiles:[]},[],[],[],
+    '2026-11-29T13:44:00.000Z');
+  const pending={version:1,token:'sync-abcd-1234',createdAt:snapshot.generatedAt,snapshot};
+  assert.equal(hooks.validPendingMobileSync(pending),true);
+  assert.equal(hooks.validPendingMobileSync({...pending,createdAt:'2026-11-29T12:00:00Z'}),false);
+  assert.equal(hooks.validPendingMobileSync({...pending,token:''}),false);
+  assert.equal(hooks.validPendingMobileSync({...pending,snapshot:{...snapshot,schemaVersion:2}}),false);
+  assert.equal(hooks.validPendingMobileSync(null),false);
+  assert.equal(hooks.mobileSyncResponseIsSuccess({status:200,ok:true},{ok:true}),true);
+  assert.equal(hooks.mobileSyncResponseIsSuccess({status:201,ok:true},{ok:true}),false);
+  assert.equal(hooks.mobileSyncResponseIsSuccess({status:200,ok:true},{ok:false}),false);
+  assert.equal(hooks.mobileSyncResponseIsSuccess({status:401,ok:false},{ok:true}),false);
+});
+test('alpha.52 sync is user-initiated, private and cannot execute Organizer UI on Site',()=>{
+  assert.match(script, /@match\s+https:\/\/my-organizer-by-swiftclick\.ouroborus\.chatgpt\.site\/sync\*/);
+  assert.match(script,/const MOBILE_SITE_SYNC_URL = MOBILE_SITE_ORIGIN \+ '\/sync'/);
+  assert.match(script,/if\(location\.origin===MOBILE_SITE_ORIGIN\)\{\s*if\(location\.pathname==='\/sync'\)syncPendingToMobileSite\(\);\s*return;/);
+  assert.match(script,/GM_registerMenuCommand\('Sync to Mobile', startMobileSync\)/);
+  assert.match(script,/button\('Sync to Mobile','action',startMobileSync\)/);
+  assert.match(script,/GM_setValue\(MOBILE_SITE_PENDING_KEY,pending\)/);
+  assert.match(script,/window\.open\(MOBILE_SITE_SYNC_URL,'_blank','noopener'\)/);
+  assert.match(script,/const response=await fetch\('\/api\/organizer\/snapshot'/);
+  assert.match(script,/credentials:'same-origin'/);
+  assert.match(script,/headers:\{'Content-Type':'application\/json'\}/);
+  assert.match(script,/body:JSON\.stringify\(pending\.snapshot\)/);
+  assert.match(script,/mobileSyncResponseIsSuccess\(response,body\)/);
+  assert.match(script,/latest\.token===pending\.token/);
+  assert.match(script,/GM_setValue\(MOBILE_SITE_PENDING_KEY,null\)/);
+  assert.match(script,/siteSyncStatus\('Synced',true\)/);
+  assert.doesNotMatch(script,/postMessage|GM_xmlhttpRequest/);
+  assert.doesNotMatch(script,/URLSearchParams\(pending|location\.hash\s*=.*snapshot/);
+});
 test('home auto-open gate excludes deep links', () => {
   assert.equal(hooks.isHomeRoute('/'), true);
   assert.equal(hooks.isHomeRoute(''), true);
@@ -2426,10 +2460,12 @@ test('alpha.43 repositions only the bookmark widget and opens its editor upwards
 });
 
 test('script stays isolated from production distribution until review', () => {
-  assert.match(script, /@version\s+0\.1\.0-alpha\.51/);
+  assert.match(script, /@version\s+0\.1\.0-alpha\.52/);
   assert.doesNotMatch(script, /@updateURL|@downloadURL/);
   assert.doesNotMatch(script, /\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
-  assert.doesNotMatch(script, /(?:fetch\s*\(|XMLHttpRequest|GM_xmlhttpRequest)/);
+  assert.doesNotMatch(script, /(?:XMLHttpRequest|GM_xmlhttpRequest)/);
+  assert.equal((script.match(/\bfetch\s*\(/g)||[]).length,1);
+  assert.match(script, /if\(location\.origin!==MOBILE_SITE_ORIGIN \|\| location\.pathname!=='\/sync'\)return/);
   assert.match(script, /attachShadow\(\{ mode: 'open' \}\)/);
   assert.match(script, /GM_setValue\(PROFILES_V2_KEY/);
 });

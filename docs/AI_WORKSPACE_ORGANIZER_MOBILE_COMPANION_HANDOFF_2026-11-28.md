@@ -157,3 +157,9 @@ The owner explicitly wants to return to and **productize the entire Mobile Compa
 - **No automatic synchronization, universal guided Site creation, or mobile editing has been built.**
 - User did **not** authorize changing the deployed Site, enabling unattended sync, or shipping to public `main` in this planning discussion. Draft PR #6 remains unmerged.
 - Resume with a wizard architecture/design pass first, then evaluate automatic sync feasibility and safety; keep iOS project-link troubleshooting independently actionable.
+
+## November 29, 2026 — owner-approved customization design direction
+
+The owner wants generated Organizer Mobile Sites to be user-customizable (for example, asking their own ChatGPT to change colors), **without** allowing ordinary style work to break synchronization, saved URLs, storage or authorization. This has been specified as a future **three-tier customization contract**: green presentation freely customizable; amber behavior changes allowed when compatibility tests pass; red data/auth/sync core protected by architecture, versioning and testing (not literally impossible to edit). A future blank starter should ship isolated presentation/data/core modules, explicit instructions for fresh ChatGPT sessions, sanitized fixtures and a test suite runnable after customization. Still **planned**, not implemented in the current live Site or desktop alpha.52.
+
+Read [Mobile Companion Customization Contract](AI_WORKSPACE_ORGANIZER_MOBILE_COMPANION_CUSTOMIZATION_CONTRACT.md) before designing the starter/setup wizard. The transferable idea is also documented as [SwiftClick Customizable Presentation / Protected Core Pattern](SWIFTCLICK_CUSTOMIZABLE_PRESENTATION_PROTECTED_CORE_PATTERN.md); possible application to future products is exploratory and decided during product design.

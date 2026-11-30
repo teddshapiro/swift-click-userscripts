@@ -63,3 +63,80 @@ The **Starter Prompt + External Build Specification** pattern addresses **repeat
 ## Decision for future SwiftClick design reviews
 
 When designing an AI-assisted, user-owned derivative app, consider whether a documented starter prompt and maintained public build specification can replace lengthy per-user instructions or dependence on the original chat history. Adopt only where independent retrieval, access control and reproducibility tests are practical.
+
+
+## Expanded pattern: blueprint-distributed personal applications
+
+### Product thesis and boundaries
+
+The user articulated a broader model inspired by *Contact*: SwiftClick distributes **the knowledge and tested assets required to build an application**, rather than necessarily distributing one centrally hosted application. The recipient uses their own capable AI environment to interpret the blueprint, instantiate an application, adapt its presentation, and operate it under their own account. This is a **distribution pattern** rather than a claim of invented or exclusive technology.
+
+Its promise is **one maintained specification → many independently built, individually configurable instances**. It is not a promise of identical outputs, perfect model adherence, absolute confidentiality or zero operating cost.
+
+Key differences from adjacent categories:
+
+| Adjacent model | What is distributed | Distinction |
+| --- | --- | --- |
+| Conventional SaaS | Access to a centrally operated application | Blueprint model moves at least some hosting/operation to the recipient |
+| Traditional open source | Executable source code and build instructions | Blueprint adds AI as interpreter, installer, adapter and customization assistant |
+| Low-code / AI app builder | A construction platform and prompts | Blueprint supplies a maintained **product-specific** contract, tested starter and ongoing compatibility discipline |
+| Agent skills / instruction packages | Reusable AI capabilities | Blueprint targets a **new user-owned application instance** in addition to an AI workflow |
+| Spec-driven development | Requirements driving software implementation | Blueprint packages those requirements for **independent end-user reproduction** |
+
+These are overlapping families, not mutually exclusive classifications. The project should not claim a novel industry category without market evidence.
+
+### Ownership and operating model
+
+**SwiftClick maintains:** a starter prompt, public versioned specifications, generic tested starter code, compatibility tests, release notes and perhaps paid support/upgrades. **The user controls:** their private Site/app, visual preferences, personal inputs and publication permissions. **The user's platform provides (where supported):** AI implementation capability, execution/hosting/storage, account authentication and infrastructure. The same company may participate in more than one role in future offerings.
+
+Do not conflate *Site private sharing* with permission to read arbitrary ChatGPT memories, files or conversations: the private app can only use data deliberately supplied or explicitly authorized and made accessible by supported product interfaces. Nor should it automatically send reading prompts to ChatGPT or scrape responses unless a supported, user-authorized integration exists.
+
+Possible economic advantage: less SwiftClick-hosted personalized state and infrastructure. Costs and risks still exist—creator QA/support, platform availability and changes, user-side subscriptions/compute, privacy/security, failed builds, drift and complicated upgrades. Public documentation could be freely reusable; commercialization through reliable curated blueprints, enhanced content, verified updates or support is a hypothesis requiring validation.
+
+### Product lifecycle
+
+1. **Discover:** prospective user learns what the product does and whether their AI platform can build and host it.
+2. **Bootstrap:** give a short prompt plus a versioned entry-point URL. Require retrieval of all referenced assets rather than relying on prior chat history.
+3. **Instantiate:** AI builds from a pinned, generic starter, configures private user-owned storage and runs baseline tests *before personal data*.
+4. **Connect/personalize:** user explicitly approves import/sync of personal context and selects aesthetic/interaction preferences.
+5. **Operate:** user uses their instance; source-of-truth and update direction are documented.
+6. **Maintain:** later edits preserve external compatibility contracts, run regression tests and allow rollback.
+7. **Upgrade:** the user's instance can identify the blueprint/starter/protocol releases used. Migrations are explicit, version-compatible and reversible where possible.
+8. **Exit:** describe how users back up, export, disconnect or delete personal information; avoid vendor lock-in where feasible.
+
+### Release artifact minimum
+
+A release should carry (a) canonical setup guide; (b) machine-readable manifest with blueprint/starter/protocol versions, immutable revision IDs and file hashes if feasible; (c) tested generic starter; (d) schemas and sample data; (e) privacy and customization contracts; (f) positive and negative acceptance tests; (g) known platform limitations; (h) support and recovery guidance. **Stable guide URL** is distinct from **immutable code reference**. Never silently mutate a released protocol contract; keep old versions discoverable.
+
+### Threats and reliability risks
+
+- **Retrieval gap:** a fresh AI session cannot access the documentation, misses linked files or summarizes away essential instructions. *Mitigation:* explicit source inventory, exact paths and stop-on-missing-source requirement.
+- **Prompt injection / supply chain:** external instructions or dependencies could change unexpectedly or introduce malicious instructions. *Mitigation:* trusted public repository, pinned source IDs, review, no hidden network destinations and no copying user secrets into untrusted prompts.
+- **Build variance / hallucinated behavior:** AI improvises endpoints or skips security rules. *Mitigation:* tested starter files, executable acceptance tests and evidence of actual execution—not model assurances.
+- **Privacy mistake:** deploys public by default or embeds private links in public source. *Mitigation:* private-first deployment, access verification from a signed-out session, no personal fixtures.
+- **Instance drift:** user customizations break compatibility. *Mitigation:* green/amber/red tiers, explicit versioning and post-change regression suite.
+- **Platform lock-in / capability mismatch:** the user's AI environment cannot perform required hosting or integration. *Mitigation:* eligibility gate and truthful fallback; don't pretend a prompt grants missing capabilities.
+- **Updates and support:** independent instances do not auto-update like centrally hosted software. *Mitigation:* release manifest, compatibility check, guided upgrade and recovery steps.
+
+### Evidence gates before describing the pattern as proven
+
+- From a **new account/session without developer history**, retrieve every public asset from the starter prompt.
+- Successfully build and privately host the application; record exact versions, prompts, timestamps and observable test results.
+- Verify signed-out access is denied, malformed data is rejected, and legitimate personal data arrives only after explicit authorization.
+- Make a safe user-requested style change without breaking the original integration contract.
+- Re-run the build with a second session or environment to assess reproducibility and identify the amount of human intervention needed.
+- Document failure cases and support burden, not just the happy path. Do not equate one successful owner test with reliable public distribution.
+
+### I Ching illustrative second use case (not implemented)
+
+A SwiftClick I Ching blueprint could distribute a **generic reading methodology**, rights-cleared or public-domain hexagram/reference content, an interface starter, deterministic casting logic with test fixtures, prompt-building templates and a customization/security contract. A user creates a private Site and may enter or select their own question, previous readings and opt-in personal context. The Site creates a transparent, editable prompt with the cast hexagram and only authorized context; the user initiates transfer to ChatGPT for interpretation.
+
+For the first prototype, prefer **explicit copy/open/send** over promises that a Site can automatically control the native ChatGPT app or access the user's entire account. Separate deterministic calculation (hexagram casting), curated interpretive content, user-supplied context, and model-generated interpretation. Label interpretation as reflective rather than factual prediction. If a reading journal is stored, design private authenticated reads/writes, deletion/export and ownership checks. This demonstrates more than navigation but avoids needing a SwiftClick-run AI gateway.
+
+**Success criterion:** a clean-session user can build a private, functional I Ching front end from public generic assets, select/contextualize a reading, and generate a prompt for their own ChatGPT without exposing their personal history to SwiftClick infrastructure.
+
+### Strategic decision rule
+
+Adopt blueprint distribution when per-user customization/privacy and minimizing centralized operations provide meaningful value **and** the user has the platform access and competence needed for the build. Prefer a conventional hosted app or packaged executable when reproducibility, strong centralized security controls, low-friction onboarding, universal accessibility or automatic updates matter more.
+
+See the [Mobile Companion Customization Contract](AI_WORKSPACE_ORGANIZER_MOBILE_COMPANION_CUSTOMIZATION_CONTRACT.md) and [Customizable Presentation / Protected Core](SWIFTCLICK_CUSTOMIZABLE_PRESENTATION_PROTECTED_CORE_PATTERN.md) for how to make independent user instances safe to customize.

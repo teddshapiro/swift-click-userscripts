@@ -31,3 +31,7 @@ Three explicit surfaces:
 Implement this separation **at product design/build time**, not by asking an AI at runtime to guess which code is important.
 
 **Current maturity:** architectural proposal supported by the Mobile Companion's tested manual sync workflow, but not by a released reusable blank Site starter or a fresh-session customization regression test.
+
+## Related pattern — distributing build context to a fresh ChatGPT session
+
+This document describes **safe modification of generated software**. A distinct, complementary design pattern describes **repeatable creation**: distribute a brief starter prompt pointing to an external, maintained, versioned Markdown build specification with generic starter files, schemas, examples and tests. This lets a fresh user-owned ChatGPT session create its own implementation without relying on the originating conversation or exposing personal data. See [Starter Prompt + External Versioned Build Specification](SWIFTCLICK_EXTERNAL_BUILD_SPECIFICATION_PATTERN.md).

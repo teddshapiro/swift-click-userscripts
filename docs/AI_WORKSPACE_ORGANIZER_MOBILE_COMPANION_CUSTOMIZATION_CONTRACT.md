@@ -50,3 +50,47 @@ Prefer isolated modules and configuration/tokens rather than relying on prose on
 **Not yet built:** Blank public starter, setup wizard, green/amber/red modular separation, customization test suite, fresh-session reproducibility testing, optional automatic sync or reverse mobile-to-desktop sync. iPhone project deep-link behavior remains open.
 
 See [cross-product design pattern](SWIFTCLICK_CUSTOMIZABLE_PRESENTATION_PROTECTED_CORE_PATTERN.md).
+
+
+## Productization plan: blueprint-driven Site generation and safe sync
+
+The proposed end-user experience is **not** "export your personal links to ChatGPT and hope it builds a website." Instead:
+
+1. Desktop Organizer's future **Set up Mobile Companion** wizard explains requirements and privacy, then provides a **short starter prompt** with a public, versioned guide URL.
+2. A fresh ChatGPT Work/Sites session reads a **tested blank starter and full build specification**, builds a private Site **without any user's saved links**, and verifies secure persistence, `/sync`, and `POST /api/organizer/snapshot`.
+3. The user verifies **Only visible to you / Just me** Site access and records their personal Site URL in desktop Organizer.
+4. Desktop-side configuration validates the Site's origin and compatible protocol. It must not route public users to the original developer's hard-coded Site. Matching site-domain execution permissions need an explicit safe design; storing a URL alone does not expand Tampermonkey `@match`.
+5. The user explicitly initiates **Sync to Mobile** and verifies a new item arrives on the Site. Failed, unauthorized, invalid or stale writes must retain the last valid snapshot and pending local data.
+6. After setup, users can ask their ChatGPT session for **green-tier** visual customization; changes are tested and Site storage survives redeployment.
+7. Optional later opt-in auto-sync must address auth-session expiry, unattended tab constraints, debounce/retry, error state and user consent. Mobile→desktop editing remains low priority.
+
+### Compatibility invariants for every generated Site
+
+| Capability | Stable product requirement | Why it matters |
+| --- | --- | --- |
+| Snapshot envelope | `format: swiftclick-mobile-site-snapshot`, `schemaVersion: 1`, ISO `generatedAt` | Tampermonkey generates this |
+| Organized data | Active/default profile IDs, ordered profiles/categories, saved project/chat links and Quick Links | Matching user's navigation state |
+| Sync endpoint | Same-origin `POST /api/organizer/snapshot` from private `/sync` | Current desktop handoff pattern |
+| Success | HTTP `200` and parsed JSON `ok: true` | Only then may pending sync be cleared |
+| Failure | Auth/validation/network/stale failure preserves last good Site data | Avoid user data loss |
+| Identity | Each user has their own validated Site destination | Prevent cross-user data misdelivery |
+| Presentation | Adaptable via green/amber tiers while preserving original URL values | User customization must not corrupt links |
+
+The full snapshot object's exact field names/nesting must be **copied from the actual v1 implementation and verified fixtures before the public guide is released**. This table is a summary, not a substitute for a machine-readable schema. No private owner's snapshot or URLs are permitted in sample code.
+
+### Unresolved browser and mobile platform behaviors
+
+- Alpha.52 achieves same-origin authenticated posting by running the userscript **on the owner's exact Site `/sync` page**. For arbitrary user-generated Site hostnames, inventing a generic `@match` policy without examining browser permissions would be unsafe. Treat per-user targeting as a prerequisite, not a trivial text replacement.
+- A successful 200/`ok:true` demonstrates the client received a positive response; proper authorization, transactional persistence and anti-stale semantics require separate server-side checks.
+- On iOS, ChatGPT chat links have appeared to work; project links may open the ChatGPT app without navigating to the specified project. Preserve URLs exactly and test Safari vs Notes vs Site before choosing a project-link fallback. **Do not claim project deep links are fixed.**
+- A ChatGPT Site does not automatically inherit a user's private ChatGPT conversation data or permissions. Users approve what context to import and how it is accessed.
+
+### Suggested end-user wizard stages (future)
+
+**Introduction and eligibility → Private Site creation instructions → Verify access and capability → Connect this Site → Initial manual sync → Confirm item and link behavior → Optional personalization and later sync preferences.**
+
+The wizard should record Site URL, verified protocol capability and last confirmed sync status, offer troubleshooting and a disconnect/reset action, and never quietly send snapshots to an unverified destination.
+
+### Public release gate
+
+Do **not** wire `docs/mobile-site/v1/setup.md` into distributed Organizer until (a) the linked starter exists, (b) all guide URLs resolve to public generic assets, (c) an independent fresh ChatGPT session reproduces a private Site, (d) signed-out read/write and malformed/stale negative tests pass, (e) per-user Site configuration actually works, (f) a signed-in end-to-end sync passes, and (g) a green-tier visual redesign does not change validated links or break syncing. Record the exact release starter commit, supported script/protocol versions, known limitations and manual recovery.

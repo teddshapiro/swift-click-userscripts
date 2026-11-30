@@ -35,3 +35,37 @@ Implement this separation **at product design/build time**, not by asking an AI 
 ## Related pattern — distributing build context to a fresh ChatGPT session
 
 This document describes **safe modification of generated software**. A distinct, complementary design pattern describes **repeatable creation**: distribute a brief starter prompt pointing to an external, maintained, versioned Markdown build specification with generic starter files, schemas, examples and tests. This lets a fresh user-owned ChatGPT session create its own implementation without relying on the originating conversation or exposing personal data. See [Starter Prompt + External Versioned Build Specification](SWIFTCLICK_EXTERNAL_BUILD_SPECIFICATION_PATTERN.md).
+
+
+## Operationalizing the protected-core boundary
+
+The external build specification pattern determines **how to recreate a product**; this pattern determines **how the recipient may modify it safely**. They should be considered together at design time, not enforced by hoping an AI runtime guesses which code is important.
+
+### Prefer actual isolation to warnings
+
+Use explicit presentation components, design tokens, a stable read-only view-model adapter, and separate server/auth/sync modules when the target platform allows it. Provide a `CUSTOMIZING.md` with safe examples and a command/checklist to verify changes. Treat code marked **protected** as subject to engineering review, not as cryptographically locked against an owner editing their own Site. Only backend authorization, access policies and input validation can protect data against unauthorized users.
+
+### Required modification workflow
+
+1. Classify the requested change as **green**, **amber** or **red**; tell the user when it crosses the safe customization boundary.
+2. Record a backup/known-good version and preserve persistent data separately from UI deployment.
+3. Implement using presentation configuration when possible; do not rewrite storage or endpoints for style requests.
+4. Run static/syntax checks, link-integrity tests, snapshot compatibility tests, access-control negative tests and UI accessibility/responsive checks appropriate to the tier.
+5. Only then publish an approved change; verify actual runtime behavior and retain a rollback path.
+6. If any test cannot be run, explicitly state what remains unverified.
+
+### Ownership and upgrade tension
+
+A user-owned copy may diverge from the publisher's reference implementation. Maintain a small immutable-or-versioned **protocol surface**, but make local themes and display configuration independently portable. An upgrade should reconcile core compatibility without erasing the owner's preferences. If the platform cannot separate them safely, narrow the customization promise rather than concealing upgrade risk.
+
+### I Ching example
+
+- **Green:** candlelit vs minimal visual theme, typography, casting animation.
+- **Amber:** journaling interface, reading history navigation, prompt assembly display, optional context selection—subject to consent and correctness tests.
+- **Red:** casting randomization and line/hexagram mapping, authorized context use, storage access rules, personal journal deletion, source-content rights, prompt data minimization and any API contract. A red-tier change requires explicit review and test updates.
+
+Contrast with Organizer: its red tier includes snapshot schema, authenticated `/sync` API, exact link destinations and durable storage; its green tier includes card layout/color. The same three-tier process is transferable while the protected facts **vary by product**.
+
+### Design review decision
+
+Use this pattern when future users or AI agents will have meaningful editing power over their application instances. If an artifact is intentionally static or cannot expose a separately testable core, explicitly state that the pattern is not applied or is only partly applicable.

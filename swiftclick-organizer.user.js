@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         AI Workspace Organizer by SwiftClick
 // @namespace    https://swiftclicktools.com/
-// @version      0.1.0-alpha.52
+// @version      0.1.0-alpha.53
 // @description  Organize ChatGPT projects, chats, and shortcuts with multiple local profiles.
 // @author       Swift Click / Tedd
 // @match        https://chatgpt.com/*
@@ -585,6 +585,7 @@
   const CHATGPT_TOOL_CATALOG = [
     {"id":"new-chat","title":"New chat","group":"features","icon":"✏️","href":"https://chatgpt.com/","status":"action"},
     {"id":"scheduled","title":"Scheduled","group":"features","icon":"📅","href":"https://chatgpt.com/scheduled","status":"check"},
+    {"id":"dots","title":"Dots","group":"features","icon":"🎯","href":"https://chatgpt.com/dots","status":"check"},
     {"id":"library","title":"Space","group":"features","icon":"📚","href":"https://chatgpt.com/space?tab=suggested","status":"verified"},
     {"id":"plugins","title":"Plugins","group":"features","icon":"🛠️","href":"https://chatgpt.com/plugins","status":"verified"},
     {"id":"maps","title":"Maps","group":"features","icon":"🧭","href":"https://chatgpt.com/maps","status":"check"},
@@ -625,6 +626,11 @@
     const seen = new Set(), order=[];
     for (const id of [...(Array.isArray(source.order)?source.order.slice(0,100):[]),...ids]) {
       if (ids.includes(id) && !seen.has(id)) {order.push(id);seen.add(id);}
+    }
+    // Introduce Dots beside Scheduled once, without reordering existing tools.
+    if (!Array.isArray(source.order) || !source.order.includes('dots')) {
+      order.splice(order.indexOf('dots'),1);
+      order.splice(order.indexOf('scheduled')+1,0,'dots');
     }
     const hidden = Array.isArray(source.hidden)
       ? [...new Set(source.hidden.filter((id)=>ids.includes(id)))]

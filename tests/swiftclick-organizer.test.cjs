@@ -245,13 +245,13 @@ test('New Chat suppresses one automatic Home opening without affecting ordinary 
 
 test('Health opens its user-confirmed destination, Adobe is removed, and browser labels are generic', () => {
   const catalog = hooks.toolCatalog;
-  assert.equal(catalog.length, 15);
+  assert.equal(catalog.length, 16);
   assert.equal(catalog.find((tool)=>tool.id==='health').href,'https://chatgpt.com/health');
   assert.equal(catalog.find((tool)=>tool.id==='health').status,'verified');
   assert.equal(catalog.find((tool)=>tool.id==='adobe'),undefined);
   const prefs=hooks.sanitizeToolPrefs({version:1,order:['adobe','health','finances'],
      hidden:['adobe','health'],icons:{adobe:'🎨'},urlOverrides:{adobe:'https://chatgpt.com/test'}});
-  assert.equal(prefs.order.length,15);
+  assert.equal(prefs.order.length,16);
   assert.equal(prefs.order.includes('adobe'),false);
   assert.equal(prefs.hidden.includes('adobe'),false);
   assert.equal(prefs.hidden.includes('health'),true);
@@ -343,7 +343,7 @@ test('alpha.50 retains distinct project folder and rounded chat icon badges', ()
 });
 
 test('ChatGPT Tools catalog, three tabs, and regular/temporary New Chat split action', () => {
-  assert.equal(hooks.toolCatalog.length,15);
+  assert.equal(hooks.toolCatalog.length,16);
   assert.deepEqual(Array.from(hooks.toolGroups,(g)=>g.id),['features','specialized','account']);
   assert.equal(hooks.toolCatalog.find((t)=>t.id==='new-chat').status,'action');
   assert.equal(hooks.temporaryChatUrl,'https://chatgpt.com/?temporary-chat=true');
@@ -355,7 +355,7 @@ test('ChatGPT Tools catalog, three tabs, and regular/temporary New Chat split ac
 });
 test('ChatGPT Tools preferences persist only user overrides and do not alter shortcut storage', () => {
   const p=hooks.sanitizeToolPrefs(null);
-  assert.equal(p.order.length,15);
+  assert.equal(p.order.length,16);
   assert.deepEqual(Array.from(p.hidden),['find-workspaces']);
   assert.deepEqual(Object.keys(p.icons),[]);
   const changed=hooks.editToolPrefs(p,'images',{visible:false,icon:'📚'});
@@ -366,7 +366,7 @@ test('ChatGPT Tools preferences persist only user overrides and do not alter sho
     hidden:['images','images','fake'],icons:{images:'📚',plugins:'<img>'},
     urlOverrides:{gpts:'javascript:alert(1)'}});
   assert.equal(loaded.order[0],'settings');
-  assert.equal(loaded.order.length,15);
+  assert.equal(loaded.order.length,16);
   assert.deepEqual(Array.from(loaded.hidden),['images']);
   assert.equal(loaded.icons.plugins,undefined);
   assert.equal(loaded.urlOverrides.gpts,undefined);
@@ -2430,7 +2430,7 @@ test('Welcome can be manually reopened even with automatic popup Off, and modal 
 
 test('alpha.50 retains the final product identity in visible script metadata and UI',()=>{
   assert.match(script,/\/\/ @name\s+AI Workspace Organizer by SwiftClick/);
-  assert.match(script,/\/\/ @version\s+0\.1\.0-alpha\.52/);
+  assert.match(script,/\/\/ @version\s+0\.1\.0-alpha\.53/);
   assert.match(script,/brand\.appendChild\(el\('div', 'brand', '▦  AI Workspace Organizer'\)\)/);
   assert.match(script,/by SwiftClick · A personal front door to ChatGPT/);
   assert.match(script,/launcherButton\.title = 'AI Workspace Organizer'/);
@@ -2475,7 +2475,7 @@ test('alpha.43 repositions only the bookmark widget and opens its editor upwards
 });
 
 test('script stays isolated from production distribution until review', () => {
-  assert.match(script, /@version\s+0\.1\.0-alpha\.52/);
+  assert.match(script, /@version\s+0\.1\.0-alpha\.53/);
   assert.doesNotMatch(script, /@updateURL|@downloadURL/);
   assert.doesNotMatch(script, /\.innerHTML\b|\.outerHTML\b|insertAdjacentHTML|document\.write\s*\(/);
   assert.doesNotMatch(script, /(?:XMLHttpRequest|GM_xmlhttpRequest)/);
@@ -2483,4 +2483,36 @@ test('script stays isolated from production distribution until review', () => {
   assert.match(script, /if\(location\.origin!==MOBILE_SITE_ORIGIN \|\| location\.pathname!=='\/sync'\)return/);
   assert.match(script, /attachShadow\(\{ mode: 'open' \}\)/);
   assert.match(script, /GM_setValue\(PROFILES_V2_KEY/);
+});
+
+test('alpha.53 Dots is a normal feature link beside Scheduled and preserves legacy tool preferences',()=>{
+  const dots=hooks.toolCatalog.find(t=>t.id==='dots');
+  assert.equal(dots.title,'Dots');
+  assert.equal(dots.group,'features');
+  assert.equal(dots.href,'https://chatgpt.com/dots');
+  const fresh=hooks.sanitizeToolPrefs(null);
+  assert.equal(hooks.toolActionKind(dots,fresh),'link');
+  assert.equal(hooks.toolHref(dots,fresh),dots.href);
+  assert.equal(fresh.order.indexOf('dots'),fresh.order.indexOf('scheduled')+1);
+  const legacyOrder=Array.from(fresh.order).filter(id=>id!=='dots').reverse();
+  const legacy={version:1,order:legacyOrder,hidden:['images','find-workspaces'],
+    icons:{library:'🧭'},urlOverrides:{library:'https://chatgpt.com/library'}};
+  const upgraded=hooks.sanitizeToolPrefs(legacy);
+  assert.deepEqual(Array.from(upgraded.order).filter(id=>id!=='dots'),legacyOrder);
+  assert.equal(upgraded.order.indexOf('dots'),upgraded.order.indexOf('scheduled')+1);
+  assert.deepEqual(Array.from(upgraded.hidden),legacy.hidden);
+  assert.equal(upgraded.icons.library,'🧭');
+  assert.equal(upgraded.urlOverrides.library,legacy.urlOverrides.library);
+  assert.equal(hooks.listTools(upgraded,'features').some(t=>t.id==='dots'),true);
+  const hidden=hooks.editToolPrefs(upgraded,'dots',{visible:false});
+  assert.equal(hooks.listTools(hidden,'features').some(t=>t.id==='dots'),false);
+  assert.equal(hooks.listTools(hidden,'features',true).some(t=>t.id==='dots'),true);
+  const moved=hooks.moveToolPrefs(hidden,'dots','new-chat',true);
+  assert.ok(moved);
+  const restored=hooks.sanitizeToolPrefs(JSON.parse(JSON.stringify(moved)));
+  assert.deepEqual(Array.from(restored.order),Array.from(moved.order));
+  assert.ok(restored.hidden.includes('dots'));
+  const shown=hooks.editToolPrefs(restored,'dots',{visible:true});
+  assert.equal(hooks.listTools(shown,'features').some(t=>t.id==='dots'),true);
+  assert.equal(hooks.moveToolPrefs(shown,'dots','health',false),null);
 });

@@ -1,12 +1,12 @@
 # AI Workspace Organizer — Technical Proof of Concept
 
-> **Current alpha.51 development candidate (alpha.44 owner-approved on November 16, 2026):** The latest section below and actual development-branch code supersede the [alpha.34 handoff](SWIFTCLICK_ORGANIZER_HANDOFF_2026-11-14.md) on startup/storage behavior. Alpha.35 removes pre-V2 migration and legacy-mode writes while preserving Stage 1.5 explicit membership. Earlier alpha narratives remain historical. This build is experimental and has not been merged to `main`.
+> **Current alpha.53 development candidate (alpha.44 owner-approved on November 16, 2026):** The latest section below and actual development-branch code supersede the [alpha.34 handoff](SWIFTCLICK_ORGANIZER_HANDOFF_2026-11-14.md) on startup/storage behavior. Alpha.35 removes pre-V2 migration and legacy-mode writes while preserving Stage 1.5 explicit membership. Earlier alpha narratives remain historical. This build is experimental and has not been merged to `main`.
 
 **Cross-project standards derived from this PoC:** [Design Patterns — Organizer, Shortcut & Collection Tools (v0.1)](https://docs.google.com/document/d/1qmOF-Se8by2fFnUIFbx1e9QmpuGJ-H2605hagWHTUoE/edit?usp=drivesdk) in Google Drive → Web App Development Standards → 02 - Human-Centered Design. This is the reusable design checklist for similar products (including non-userscript products); the chronological sections here remain the implementation record. The checklist should be considered at the start of future collection/shortcut-organizer design discussions, not blindly applied.
 
 Status: experimental / development branch only  
 Tracking: [Issue #5](https://github.com/teddshapiro/swift-click-userscripts/issues/5)  
-Script: root-level `swiftclick-organizer.user.js` (0.1.0-alpha.51)  
+Script: root-level `swiftclick-organizer.user.js` (0.1.0-alpha.53)  
 Branch: `feat/swiftclick-organizer-poc-20261111`
 
 ## Intent
@@ -1154,3 +1154,7 @@ A complete feature handoff (design goals, private snapshot counts/schema, tested
 ## Alpha.52 — user-approved pending snapshot bridge (2026-11-29)
 
 Owner-supplied Site v2 handoff: `https://my-organizer-by-swiftclick.ouroborus.chatgpt.site` has private `/sync` and same-origin `POST /api/organizer/snapshot` that validates and persists current snapshots, rejects stale ones and protects signed-out requests. Initial Site content stays until first successful upload. The script adds `Sync to Mobile` under Settings and in the Tampermonkey menu. A new snapshot with ISO `generatedAt` is stored in shared Tampermonkey userscript storage. Opening the Site's `/sync` route in a new tab invokes an isolated code branch (extra exact-host userscript match) and performs a same-origin authenticated JSON POST. Success requires 200 with `ok:true`. Pending data remains for login/network/API failures; matching pending token is cleared only after success. Existing manual JSON export is retained. The API handoff has been supplied by the owner; live authenticated sync must be verified by the owner in Firefox. No public release, private URLs in GitHub, or Cloudflare deployment.
+
+## Alpha.53 — Dots desktop tool tile (2026-12-03)
+
+Adds Dots under ChatGPT Tools → ChatGPT features, immediately after Scheduled, linking to `https://chatgpt.com/dots` using the existing same-tab link behavior. Uses the existing target icon and browser-verification status; no account-specific Dot URL or handoff action. Existing `chatgptTools.v1` preferences retain relative order, visibility, icons and custom destinations. Dots is inserted beside Scheduled only when absent from saved order, is visible by default, and can be hidden, shown or reordered via Manage ChatGPT Tools. No changes to Mobile Site, sync, project/chat links or storage schema. Owner reports original iPhone project links work again. Firefox acceptance: update to alpha.53, verify existing preferences, launch Dots, hide/show/reorder it and reload, then verify ordinary project/chat and other tool navigation. Public guide deployment and editable Google Doc updates deferred until owner acceptance; draft PR #6 remains unmerged.

@@ -4,7 +4,7 @@ Public URL: **https://organizer.swiftclicktools.com/**
 
 ## Purpose and status
 
-This is a static, reader-facing guide based on the Organizer development-branch source and the [editable website-copy review document](https://docs.google.com/document/d/1LuYjvw5saGimSYNDz_dcnmBThdsrbqw-T3WiGVRoBEU/edit?usp=drivesdk). It describes the alpha.50 development preview, with the alpha.50 project-name fix accepted for documentation following positive owner testing; the userscript itself is not publicly released. The earlier alpha.43 draft remains historical, not the active editorial review copy. Historical addenda, internal tester checklists and development-only installation URLs are intentionally not published.
+This is a static, reader-facing guide based on the Organizer development-branch source and the [editable website-copy review document](https://docs.google.com/document/d/1LuYjvw5saGimSYNDz_dcnmBThdsrbqw-T3WiGVRoBEU/edit?usp=drivesdk). It describes the alpha.53 development preview, including the owner-accepted Dots tile and the earlier alpha.50 project-name fix; the userscript itself is not publicly released. The earlier alpha.43 draft remains historical, not the active editorial review copy. Historical addenda, internal tester checklists and development-only installation URLs are intentionally not published.
 
 **Organizer itself is not publicly released.** The guide is an accessible documentation preview. The site emits `noindex,nofollow` and disallows search crawling until the public userscript release is approved. The site has no analytics, JS tracking, external images, or form submissions.
 
@@ -46,3 +46,7 @@ Release safety is unchanged: `noindex,nofollow` on the guide, no public userscri
 ## November 23, 2026 — Alpha.50 project-name guidance
 
 The preview website and existing editable Google Doc are now updated to alpha.50. During an explicit project bookmark or + Add project, Organizer first looks up the **exact current project ID** in ChatGPT's native sidebar, including newer button-based project rows, before using other project-specific fallbacks. End users are advised to verify the prefilled display name, enter it themselves if left empty, and use the pencil editor to correct a previously saved wrong name. No background project indexing or automatic rewriting of existing saved titles is implied. The change has received positive owner testing sufficient to update documentation; broader browser acceptance and public release remain separate decisions. Site remains noindex, guide has no public install link, PR #6 remains draft, and `main` is unchanged.
+
+## December 3, 2026 — alpha.53 Dots
+
+Owner accepted the general Dots shortcut in Firefox. The guide source and editable Google Doc now describe its destination, placement, account availability and management. The public preview remains noindex and has no public installer. Mobile Companion creation remains a separate planned feature; no claim of public setup readiness.

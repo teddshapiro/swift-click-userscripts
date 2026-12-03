@@ -31,7 +31,7 @@ Prefer isolated modules and configuration/tokens rather than relying on prose on
 ## Required acceptance tests after Site creation or customization
 - A valid v1 snapshot persists and replaces the former one; malformed, unauthorized and stale uploads do **not** overwrite the last known good data.
 - Signed-out clients cannot read **or** write protected snapshot data, including direct API requests; sharing remains **Just me**.
-- All ChatGPT project/chat destinations and Quick Links remain byte-for-byte faithful to validated source data. Keep the unresolved iOS project Universal Link issue distinct from data corruption.
+- All ChatGPT project/chat destinations and Quick Links remain byte-for-byte faithful to validated source data. Keep iOS routing regressions distinct from data corruption; owner retest passed December 3.
 - Default and active profile, all categories, membership/order, and Quick Link headings render correctly.
 - Only authenticated HTTP **200** with JSON `ok:true` counts as Synced; failures retain pending update and previous Site data.
 - No private snapshot, real URLs, authorization material or secrets leak into public source control, starter fixtures, guide or logs.
@@ -47,7 +47,7 @@ Prefer isolated modules and configuration/tokens rather than relying on prose on
 ## Current state
 **Confirmed:** Owner tested alpha.52 one-click manual Sync to Mobile against private ChatGPT Site v2 on November 29, 2026; a newly added desktop chat appeared on Site afterward.
 
-**Not yet built:** Blank public starter, setup wizard, green/amber/red modular separation, customization test suite, fresh-session reproducibility testing, optional automatic sync or reverse mobile-to-desktop sync. iPhone project deep-link behavior remains open.
+**Not yet built:** Blank public starter, setup wizard, green/amber/red modular separation, customization test suite, fresh-session reproducibility testing, optional automatic sync or reverse mobile-to-desktop sync. iPhone project deep links work again on the owner's device as of December 3; wider compatibility is not guaranteed.
 
 See [cross-product design pattern](SWIFTCLICK_CUSTOMIZABLE_PRESENTATION_PROTECTED_CORE_PATTERN.md).
 
@@ -82,7 +82,7 @@ The full snapshot object's exact field names/nesting must be **copied from the a
 
 - Alpha.52 achieves same-origin authenticated posting by running the userscript **on the owner's exact Site `/sync` page**. For arbitrary user-generated Site hostnames, inventing a generic `@match` policy without examining browser permissions would be unsafe. Treat per-user targeting as a prerequisite, not a trivial text replacement.
 - A successful 200/`ok:true` demonstrates the client received a positive response; proper authorization, transactional persistence and anti-stale semantics require separate server-side checks.
-- On iOS, ChatGPT chat links have appeared to work; project links may open the ChatGPT app without navigating to the specified project. Preserve URLs exactly and test Safari vs Notes vs Site before choosing a project-link fallback. **Do not claim project deep links are fixed.**
+- On iOS, the owner confirmed both project and chat navigation work with ordinary URLs on December 3. Preserve URLs exactly and repeat device tests if behavior regresses; do not claim universal compatibility or a verified vendor fix.
 - A ChatGPT Site does not automatically inherit a user's private ChatGPT conversation data or permissions. Users approve what context to import and how it is accessed.
 
 ### Suggested end-user wizard stages (future)
@@ -94,3 +94,9 @@ The wizard should record Site URL, verified protocol capability and last confirm
 ### Public release gate
 
 Do **not** wire `docs/mobile-site/v1/setup.md` into distributed Organizer until (a) the linked starter exists, (b) all guide URLs resolve to public generic assets, (c) an independent fresh ChatGPT session reproduces a private Site, (d) signed-out read/write and malformed/stale negative tests pass, (e) per-user Site configuration actually works, (f) a signed-in end-to-end sync passes, and (g) a green-tier visual redesign does not change validated links or break syncing. Record the exact release starter commit, supported script/protocol versions, known limitations and manual recovery.
+
+## December 3 — Dots presentation requirement
+
+Mobile Dots requirement (approved December 3, 2026): add a fixed, general-purpose Dots shortcut (`https://chatgpt.com/dots`) to a ChatGPT Tools/features area in generated Mobile Companion Sites, near Scheduled if that tile exists. Use an ordinary HTTPS anchor and native app routing when supported; verify actual destination on-device, and permit ordinary browser behavior when native routing is unavailable. No Scout-specific URL, account ID, handoff action, or private data. Keep the static tool catalog separate from the synchronized v1 snapshot and user Quick Links; mobile display preferences may be local and must not modify desktop tool preferences or synchronized data. Do not add fields to v1 or rewrite project/chat URLs. Existing live Site requires a separate Site edit and device acceptance; this requirement is not proof of implementation.
+
+Acceptance: Dots launches the general destination, survives refresh and snapshot sync, and does not change the v1 payload, privacy or project/chat routing.

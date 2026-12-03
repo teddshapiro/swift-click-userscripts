@@ -143,7 +143,7 @@ The owner explicitly wants to return to and **productize the entire Mobile Compa
 - Technical discovery needed: whether browser-origin constraints and the Site's authenticated session permit truly unattended uploads when Tampermonkey runs on ChatGPT. The current alpha.52 workflow **requires a Site tab** for a same-origin authenticated POST. Do not assume background sync is possible or safe without testing; a queued sync, debounced notifications, a background/hidden tab, or a different authorized API model may be alternatives. Avoid repeatedly opening tabs or silently transmitting private data.
 - Handle retries, sign-in expiry, stale concurrent snapshots, offline state, and multiple desktop tabs; preserve the server's rejection of invalid/stale data and the rule that success is confirmed only on HTTP 200 with `ok:true`. Be clear that a new snapshot may supersede pending updates.
 
-### Priority 3 — troubleshoot iOS project links (owner testing later today, November 29)
+### Priority 3 — iOS project links (resolved in owner retest December 3; historical test plan)
 - The owner will perform additional testing of project URLs on iPhone later on November 29, 2026. Chat deep linking appears to work but project links may launch the native ChatGPT app without selecting the requested project.
 - Compare tapping the exact project URL from Apple Notes, pasting it into Safari's address bar, and opening it from the private Organizer Site. Determine whether URL construction, ChatGPT iOS Universal Link routing, or Site navigation causes the failure. Do not prematurely rewrite project URLs or change already-working chat links.
 - Distinguish this navigation issue from synchronization; sync was **already user-confirmed working** in alpha.52.
@@ -156,7 +156,7 @@ The owner explicitly wants to return to and **productize the entire Mobile Compa
 - Current proven capability: desktop alpha.52 **manual Sync to Mobile** → signed-in private ChatGPT Site v2. The owner positively verified a new chat appeared after syncing.
 - **No automatic synchronization, universal guided Site creation, or mobile editing has been built.**
 - User did **not** authorize changing the deployed Site, enabling unattended sync, or shipping to public `main` in this planning discussion. Draft PR #6 remains unmerged.
-- Resume with a wizard architecture/design pass first, then evaluate automatic sync feasibility and safety; keep iOS project-link troubleshooting independently actionable.
+- Resume with a wizard architecture/design pass first, then evaluate automatic sync feasibility and safety; retain iOS project-link checks as regression coverage.
 
 ## November 29, 2026 — owner-approved customization design direction
 
@@ -178,7 +178,7 @@ The owner requested a more complete record of the **blueprint-distributed person
 
 **Priority on return:** Build the **actual generic, non-personal starter** and proposed `docs/mobile-site/v1/setup.md` in this dev branch; copy the exact snapshot field structure from the source and tests into a machine-readable schema and fixtures; exercise a fresh ChatGPT Work session and privacy/sync/customization tests. **Only after those pass**, connect the public versioned guide to an end-user desktop setup wizard. The developer's personal Site URL in alpha.52 is not valid for general users. Auto-sync is opt-in future exploration; two-way mobile editing remains low priority.
 
-**Status/claim discipline:** The owner confirmed one practical alpha.52 desktop→Site sync of a newly added chat. No public generic starter, clean-room rebuild, dynamic per-user host permissions, auto-sync or iPhone project deep-link fix is validated. This entry documents design and acceptance criteria **without modifying working script, Site, or public `main`**.
+**Status/claim discipline:** The owner confirmed one practical alpha.52 desktop→Site sync of a newly added chat. No public generic starter, clean-room rebuild, dynamic per-user host permissions, or auto-sync is validated. iPhone project navigation was subsequently owner-confirmed on December 3; vendor fix is unconfirmed. This entry documents design and acceptance criteria **without modifying working script, Site, or public `main`**.
 
 ## December 3, 2026 — iPhone project link retest
 
@@ -186,3 +186,9 @@ The owner requested a more complete record of the **blueprint-distributed person
 - **Retest:** The owner reported that both project-to-project tests from Notes using `https://chatgpt.com/app/g/<project-id>/project` succeeded. The original, unchanged Mobile Companion links also worked again on the owner's iPhone. A successful test means the target project's **chat list** opens and a conversation can be selected, not merely that the app launches or displays a folder screen.
 - **Resolution:** Working on the owner's iPhone as of this check; exact cause unconfirmed. The private Site remained on v2 and no userscript, Site, sync schema, saved URL, or privacy setting changed for this incident. The [iOS App Store history](https://apps.apple.com/us/app/chatgpt/id6448311069) listed recent build `1.2026.328`, but neither its generic notes nor [OpenAI's release notes](https://help.openai.com/en/articles/6825453-chatgpt-release-notes) identified this fix, and the installed build on the test device was not recorded. Do not infer a vendor fix or broad acceptance from this retest.
 - **If it regresses:** Record the installed ChatGPT app version and reproduce from the Home Screen Mobile Companion with one known project and one known conversation. Start in a different project, then compare the original and wrapped project URLs from Notes; observe app versus browser, exact project, and chat-list destination. Keep original links by default. The wrapped form is a tested diagnostic candidate, not a documented project API. OpenAI's [iOS link configuration](https://chatgpt.com/.well-known/apple-app-site-association) also lists `no_universal_links=1` as an opt-out if an explicit browser-only fallback is needed. Do not change project sharing or commit personal URLs, private project titles, snapshots, or device data to test this.
+
+## December 3 — alpha.53 acceptance and creation-path update
+
+Mobile Dots requirement (approved December 3, 2026): add a fixed, general-purpose Dots shortcut (`https://chatgpt.com/dots`) to a ChatGPT Tools/features area in generated Mobile Companion Sites, near Scheduled if that tile exists. Use an ordinary HTTPS anchor and native app routing when supported; verify actual destination on-device, and permit ordinary browser behavior when native routing is unavailable. No Scout-specific URL, account ID, handoff action, or private data. Keep the static tool catalog separate from the synchronized v1 snapshot and user Quick Links; mobile display preferences may be local and must not modify desktop tool preferences or synchronized data. Do not add fields to v1 or rewrite project/chat URLs. Existing live Site requires a separate Site edit and device acceptance; this requirement is not proof of implementation.
+
+Owner confirmed desktop Dots works in Firefox and reconfirmed ordinary project links from the Mobile Companion open the native ChatGPT project. No link rewriting required. Retain existing Site privacy and sync protocol. Prioritize generic starter and setup wizard rather than further speculative deep-link experiments.

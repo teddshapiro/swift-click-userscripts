@@ -1,0 +1,52 @@
+{
+  "format": "swiftclick-mobile-site-snapshot",
+  "schemaVersion": 1,
+  "generatedAt": "2026-01-01T00:00:00.000Z",
+  "activeProfileId": "profile-demo",
+  "defaultProfileId": "profile-demo",
+  "profiles": [
+    {
+      "id": "profile-demo",
+      "title": "Fictional demo",
+      "categories": [
+        {
+          "id": "work",
+          "title": "Example projects",
+          "icon": "📁",
+          "items": [
+            {
+              "key": "project:g-p-fictional-demo",
+              "type": "project",
+              "title": "Fictional project (not a real destination)",
+              "url": "https://chatgpt.com/g/g-p-fictional-demo/project"
+            },
+            {
+              "key": "chat:fictional-demo",
+              "type": "chat",
+              "title": "Fictional chat (not a real destination)",
+              "url": "https://chatgpt.com/g/g-p-fictional-demo/c/fictional-demo"
+            }
+          ]
+        },
+        {
+          "id": "uncategorized",
+          "title": "Uncategorized",
+          "icon": "▤",
+          "items": []
+        }
+      ]
+    }
+  ],
+  "quickLinks": [
+    {
+      "kind": "heading",
+      "title": "Examples"
+    },
+    {
+      "kind": "link",
+      "title": "Example website",
+      "icon": "🔖",
+      "url": "https://example.com/?q=sample#demo"
+    }
+  ]
+}

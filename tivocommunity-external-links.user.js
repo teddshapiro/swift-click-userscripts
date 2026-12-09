@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         TiVoCommunity: Force external links to new tab + fix right-click
 // @namespace    tedd.local
-// @version      5.7
+// @version      5.8
 // @updateURL    https://raw.githubusercontent.com/teddshapiro/swift-click-userscripts/main/tivocommunity-external-links.user.js
 // @downloadURL  https://raw.githubusercontent.com/teddshapiro/swift-click-userscripts/main/tivocommunity-external-links.user.js
-// @description  Left-click opens external links in a new tab (bypassing skim hijack). Right-click menu works and "Open in new tab" uses the clean URL. Use the always-visible icon beside thread titles to open temporary reading tabs with Close & Return. Suppresses sticky bottom advertising banners on TiVoCommunity.
+// @description  Left-click opens external links in a new tab (bypassing skim hijack). Right-click menu works and "Open in new tab" uses the clean URL. Use the always-visible icon beside thread titles to open temporary reading tabs with Close & Return. Suppresses identifiable sidebar, inline and floating advertising on TiVoCommunity.
 // @match        https://www.tivocommunity.com/*
 // @match        https://tivocommunity.com/*
 // @match        https://cnn.com/*
@@ -315,46 +315,62 @@
 
   installCloseAndReturn();
 
-  // 5) Hide bottom adhesion ads only, leaving ordinary forum content intact.
-  function installBottomAdBlocker() {
+  // 5) Suppress identifiable advertising slots, including inline and floating ads.
+  function installForumAdBlocker() {
     if (window.top !== window.self ||
         !/^(www\.)?tivocommunity\.com$/i.test(location.hostname)) return;
 
-    const adSignals = [
-      'iframe[id^="google_ads_iframe"]', 'iframe[src*="doubleclick.net"]',
-      'iframe[src*="googlesyndication.com"]', 'iframe[title="Advertisement" i]',
-      'ins.adsbygoogle', '[data-ad-slot]', '[data-ad-unit]',
+    const slots = [
+      'ins.adsbygoogle', '[data-ad-slot]', '[data-ad-unit]', '[data-ad-unit-id]',
+      '[id^="div-gpt-ad"]', '[id^="google_ads_iframe"]',
       '[id*="sticky-ad" i]', '[id*="sticky_ad" i]',
       '[id*="bottom-anchor" i]', '[id*="adhesion" i]',
       '[class*="sticky-ad" i]', '[class*="sticky_ad" i]',
       '[class*="bottom-anchor" i]', '[class*="adhesion" i]',
       '[id*="anchor-ad" i]', '[class*="anchor-ad" i]',
-      '[id*="bottom_ad" i]', '[class*="bottom-ad" i]'
+      '[id*="bottom_ad" i]', '[class*="bottom-ad" i]',
+      '.ad-container', '.ad-wrapper', '.ad-slot', '.ad-unit', '.ad-banner',
+      '.advertisement-container', '.advertisement', '.adsbygoogle',
+      '[id^="ad-slot-"]', '[id^="ad-container-"]'
     ].join(',');
-    const hidden = new WeakSet();
+    const frames = [
+      'iframe[id^="google_ads_iframe"]', 'iframe[name^="google_ads_iframe"]',
+      'iframe[src*="doubleclick.net"]', 'iframe[src*="googlesyndication.com"]',
+      'iframe[src*="safeframe.googlesyndication.com"]',
+      'iframe[title="Advertisement" i]', 'iframe[aria-label="Advertisement" i]'
+    ].join(',');
+    const signals = slots + ',' + frames;
+    const protectedNodes = 'footer,header,nav,main,.p-footer,.p-nav,.p-header,.p-body,.p-body-main,.p-body-content,.p-body-sidebar,.block,.block-container,.block-body,.structItemContainer,.structItem,.message,.message-body,.message-content,#sc-close-reading-tab,.sc-thread-tab-button';
 
+    function safe(el) {
+      return el && el !== document.body && el !== document.documentElement &&
+        !el.matches(protectedNodes) && !el.querySelector(protectedNodes);
+    }
+    function hide(el) {
+      if (!safe(el)) return;
+      if (el.style.getPropertyValue('display') !== 'none' ||
+          el.style.getPropertyPriority('display') !== 'important') {
+        el.style.setProperty('display', 'none', 'important');
+      }
+    }
     function scan() {
-      for (const signal of document.querySelectorAll(adSignals)) {
-        let overlay = null;
-        for (let el = signal; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
-          if (hidden.has(el)) { overlay = null; break; }
+      for (const signal of document.querySelectorAll(signals)) {
+        let target = signal;
+        // Prefer explicitly identified ad wrappers, not generic forum containers.
+        for (let el = signal.parentElement, depth = 0; el && depth < 7 && safe(el); el = el.parentElement, depth++) {
+          if (el.matches(slots)) { target = el; continue; }
           const style = getComputedStyle(el);
-          if (style.position !== 'fixed' && style.position !== 'sticky') continue;
           const rect = el.getBoundingClientRect();
-          // Require a wide, shallow banner at the viewport bottom.
-          if (rect.width < 240 || rect.height < 20 ||
-              rect.height > Math.min(280, innerHeight * .45) ||
-              rect.bottom < innerHeight - 80 || rect.top < innerHeight * .5) continue;
-          // Never suppress the site's footer, navigation, or our own controls.
-          if (el.matches('footer,header,nav,.p-footer,.p-nav,.p-header') ||
-              el.querySelector('#sc-close-reading-tab, .sc-thread-tab-button, footer, header, nav, .p-footer, .p-nav, .p-header, .message, .structItem')) continue;
-          overlay = el;
-          // If a fixed wrapper contains the banner and its dismiss button, prefer it.
+          // Floating video and anchor ads may be anywhere on screen.
+          if ((style.position === 'fixed' || style.position === 'sticky') &&
+              rect.width >= 150 && rect.height >= 20 &&
+              rect.height <= Math.min(450, innerHeight * .65)) {
+            target = el;
+          }
         }
-        if (overlay) {
-          overlay.style.setProperty('display', 'none', 'important');
-          hidden.add(overlay);
-        }
+        hide(target);
+        // Hide the original frame too if an ad wrapper is later reparented.
+        if (signal !== target && signal.matches(frames)) hide(signal);
       }
     }
 
@@ -368,19 +384,17 @@
       scan();
       new MutationObserver(schedule).observe(document.body, {
         subtree: true, childList: true, attributes: true,
-        attributeFilter: ['style', 'class', 'id', 'src', 'title', 'data-ad-slot', 'data-ad-unit']
+        attributeFilter: ['style','class','id','src','name','title','aria-label','data-ad-slot','data-ad-unit','data-ad-unit-id']
       });
       window.addEventListener('resize', schedule);
-      window.addEventListener('scroll', schedule, {passive:true});
-      // Catch delayed ad rendering and geometry changes inside third-party frames.
-      window.setInterval(schedule, 2000);
+      window.setInterval(schedule, 1500);
     }
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', start, {once:true});
     } else start();
   }
 
-  installBottomAdBlocker();
+  installForumAdBlocker();
 
 
   if (document.readyState === 'loading') {

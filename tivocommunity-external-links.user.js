@@ -1,10 +1,10 @@
 // ==UserScript==
 // @name         TiVoCommunity: Force external links to new tab + fix right-click
 // @namespace    tedd.local
-// @version      5.6
+// @version      5.7
 // @updateURL    https://raw.githubusercontent.com/teddshapiro/swift-click-userscripts/main/tivocommunity-external-links.user.js
 // @downloadURL  https://raw.githubusercontent.com/teddshapiro/swift-click-userscripts/main/tivocommunity-external-links.user.js
-// @description  Left-click opens external links in a new tab (bypassing skim hijack). Right-click menu works and "Open in new tab" uses the clean URL. Use the always-visible icon beside thread titles to open temporary reading tabs with Close & Return.
+// @description  Left-click opens external links in a new tab (bypassing skim hijack). Right-click menu works and "Open in new tab" uses the clean URL. Use the always-visible icon beside thread titles to open temporary reading tabs with Close & Return. Suppresses sticky bottom advertising banners on TiVoCommunity.
 // @match        https://www.tivocommunity.com/*
 // @match        https://tivocommunity.com/*
 // @match        https://cnn.com/*
@@ -314,6 +314,74 @@
   }
 
   installCloseAndReturn();
+
+  // 5) Hide bottom adhesion ads only, leaving ordinary forum content intact.
+  function installBottomAdBlocker() {
+    if (window.top !== window.self ||
+        !/^(www\.)?tivocommunity\.com$/i.test(location.hostname)) return;
+
+    const adSignals = [
+      'iframe[id^="google_ads_iframe"]', 'iframe[src*="doubleclick.net"]',
+      'iframe[src*="googlesyndication.com"]', 'iframe[title="Advertisement" i]',
+      'ins.adsbygoogle', '[data-ad-slot]', '[data-ad-unit]',
+      '[id*="sticky-ad" i]', '[id*="sticky_ad" i]',
+      '[id*="bottom-anchor" i]', '[id*="adhesion" i]',
+      '[class*="sticky-ad" i]', '[class*="sticky_ad" i]',
+      '[class*="bottom-anchor" i]', '[class*="adhesion" i]',
+      '[id*="anchor-ad" i]', '[class*="anchor-ad" i]',
+      '[id*="bottom_ad" i]', '[class*="bottom-ad" i]'
+    ].join(',');
+    const hidden = new WeakSet();
+
+    function scan() {
+      for (const signal of document.querySelectorAll(adSignals)) {
+        let overlay = null;
+        for (let el = signal; el && el !== document.body && el !== document.documentElement; el = el.parentElement) {
+          if (hidden.has(el)) { overlay = null; break; }
+          const style = getComputedStyle(el);
+          if (style.position !== 'fixed' && style.position !== 'sticky') continue;
+          const rect = el.getBoundingClientRect();
+          // Require a wide, shallow banner at the viewport bottom.
+          if (rect.width < 240 || rect.height < 20 ||
+              rect.height > Math.min(280, innerHeight * .45) ||
+              rect.bottom < innerHeight - 80 || rect.top < innerHeight * .5) continue;
+          // Never suppress the site's footer, navigation, or our own controls.
+          if (el.matches('footer,header,nav,.p-footer,.p-nav,.p-header') ||
+              el.querySelector('#sc-close-reading-tab, .sc-thread-tab-button, footer, header, nav, .p-footer, .p-nav, .p-header, .message, .structItem')) continue;
+          overlay = el;
+          // If a fixed wrapper contains the banner and its dismiss button, prefer it.
+        }
+        if (overlay) {
+          overlay.style.setProperty('display', 'none', 'important');
+          hidden.add(overlay);
+        }
+      }
+    }
+
+    let pending = false;
+    function schedule() {
+      if (pending) return;
+      pending = true;
+      requestAnimationFrame(() => { pending = false; scan(); });
+    }
+    function start() {
+      scan();
+      new MutationObserver(schedule).observe(document.body, {
+        subtree: true, childList: true, attributes: true,
+        attributeFilter: ['style', 'class', 'id', 'src', 'title', 'data-ad-slot', 'data-ad-unit']
+      });
+      window.addEventListener('resize', schedule);
+      window.addEventListener('scroll', schedule, {passive:true});
+      // Catch delayed ad rendering and geometry changes inside third-party frames.
+      window.setInterval(schedule, 2000);
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', start, {once:true});
+    } else start();
+  }
+
+  installBottomAdBlocker();
+
 
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', installThreadTabButtons, { once: true });

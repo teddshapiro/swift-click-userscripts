@@ -1,0 +1,20 @@
+name: Mobile Organizer starter checks
+on:
+  pull_request:
+    paths:
+      - 'docs/mobile-site/v1/**'
+      - 'swiftclick-organizer.user.js'
+      - '.github/workflows/mobile-organizer-starter.yml'
+permissions:
+  contents: read
+jobs:
+  starter:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: for file in docs/mobile-site/v1/*.mjs; do node --check "$file" || exit 1; done
+      - run: node --test docs/mobile-site/v1/starter.test.mjs
+      - run: node --test tests/swiftclick-organizer.test.cjs
